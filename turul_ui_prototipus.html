@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Assassin’s Creed: Turul árnyai — UI/HUD koncepció & prototípus</title>
+  <style>
+    :root{
+      --bg:#0c0f12;
+      --panel:#12161b;
+      --panel-2:#0f1419;
+      --text:#e6e7e9;
+      --muted:#9aa3ad;
+      --amber:#d1a640;
+      --gold:#ffd86b;
+      --green:#2fc46c;
+      --stamina:#f0b43a;
+      --templar:#b23c3c;
+      --accent:#7ec0f4;
+      --shadow:0 10px 30px rgba(0,0,0,.35);
+      --radius:16px;
+    }
+    html,body{height:100%;}
+    body{
+      margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Cantarell,Noto Sans,sans-serif; 
+      background: radial-gradient(1200px 600px at 70% 10%, #14202a 0%, var(--bg) 60%),
+                  linear-gradient(#0b0e10, #0b0e10);
+      color:var(--text);
+    }
+    a{color:var(--gold)}
+    header{
+      position:sticky; top:0; z-index:50; backdrop-filter:saturate(1.2) blur(8px);
+      background:linear-gradient(180deg, rgba(10,14,18,.85), rgba(10,14,18,.6));
+      border-bottom:1px solid rgba(255,255,255,.06);
+    }
+    .wrap{max-width:1200px; margin:0 auto; padding:18px 20px;}
+    .title{display:flex; gap:16px; align-items:center}
+    .logo{width:40px; height:40px; border-radius:50%; background:conic-gradient(from 0deg, var(--gold), #fff0 40%, var(--gold) 0 70%, #fff0 0);
+      box-shadow:0 0 0 2px rgba(255,216,107,.15), inset 0 0 14px rgba(255,216,107,.25);
+      position:relative;
+    }
+    .logo::after{content:""; position:absolute; inset:8px; border-radius:50%; border:2px solid rgba(255,216,107,.5)}
+    h1{font-size:20px; margin:0}
+    nav{display:flex; gap:14px; flex-wrap:wrap; margin-top:10px}
+    nav a{font-size:14px; opacity:.9; text-decoration:none; padding:6px 10px; border-radius:999px; background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.06)}
+
+    .grid{display:grid; gap:20px}
+    @media (min-width:900px){ .grid.cols-2{grid-template-columns:1.3fr .7fr} }
+    @media (min-width:1100px){ .grid.cols-3{grid-template-columns:1fr 1fr 1fr} }
+    .card{background:linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,.01));
+      border:1px solid rgba(255,255,255,.06); border-radius:var(--radius); box-shadow:var(--shadow); overflow:hidden}
+    .card h2{font-size:18px; margin:0; padding:14px 16px; border-bottom:1px solid rgba(255,255,255,.06); background:linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.0));}
+    .card .body{padding:16px}
+    .muted{color:var(--muted)}
+
+    .screen{position:relative; height:60vh; min-height:420px; border-radius:var(--radius); overflow:hidden; background:
+      radial-gradient(1200px 500px at 80% 30%, rgba(126,192,244,.2), transparent 60%),
+      linear-gradient(180deg, rgba(0,0,0,.35), rgba(0,0,0,.6)),
+      url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600"><defs><linearGradient id="g" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="%230b151d"/><stop offset="100%" stop-color="%23060a0d"/></linearGradient></defs><rect width="1200" height="600" fill="url(%23g)"/><g opacity="0.35" fill="%230f2028"><path d="M0 480 C 200 420 300 460 520 430 C740 400 900 430 1200 370 L 1200 600 L 0 600 Z"/></g><g opacity="0.18" fill="%230a1a21"><path d="M0 520 C 220 470 320 510 520 490 C740 470 900 490 1200 450 L 1200 600 L 0 600 Z"/></g></svg>');
+      background-size:cover; background-position:center; border:1px solid rgba(255,255,255,.06);
+    }
+    .screen::after{ content:""; position:absolute; inset:0; background:radial-gradient(1000px 220px at 50% 85%, rgba(255,255,255,.06), transparent 80%) }
+
+    .hud{position:absolute; inset:0; pointer-events:none}
+    .hud .compass{position:absolute; top:14px; left:50%; transform:translateX(-50%); padding:6px 12px; border-radius:999px; border:1px solid rgba(255,255,255,.12); background:rgba(0,0,0,.35); letter-spacing:.15em}
+    .hud .compass b{color:var(--gold)}
+
+    .hud .hp{position:absolute; left:16px; bottom:16px; width:220px; height:130px;}
+    .hud .hp svg{filter:drop-shadow(0 2px 10px rgba(0,0,0,.5))}
+    .hud .hp .label{position:absolute; left:18px; bottom:16px; font-size:12px; color:var(--muted)}
+
+    .hud .weapons{position:absolute; right:16px; bottom:16px; display:flex; gap:12px}
+    .chip{pointer-events:auto; display:flex; align-items:center; gap:8px; padding:10px 12px; border-radius:12px; background:rgba(0,0,0,.45); border:1px solid rgba(255,255,255,.08)}
+    .chip .dot{width:10px; height:10px; border-radius:50%; background:var(--gold); box-shadow:0 0 12px rgba(255,216,107,.5)}
+
+    .hud .abilities{position:absolute; left:16px; bottom:170px; display:flex; flex-direction:column; gap:10px}
+    .ability{pointer-events:auto; display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius:10px; background:rgba(0,0,0,.45); border:1px solid rgba(255,255,255,.08); font-size:12px}
+
+    .marker{position:absolute; left:50%; bottom:48%; transform:translate(-50%, 0); padding:8px 10px; border-radius:10px; background:rgba(0,0,0,.45); border:1px solid rgba(255,255,255,.08)}
+
+    .vision .screen{filter:saturate(.6) contrast(.95)}
+    .vision .turul-overlay{opacity:1}
+    .turul-overlay{position:absolute; inset:0; opacity:0; transition:.25s ease; pointer-events:none}
+    .turul-overlay .layer{position:absolute; inset:0; mix-blend-mode:screen; opacity:.85}
+    .layer.lower{background:
+      radial-gradient(800px 240px at 50% 85%, rgba(47,196,108,.18), transparent 60%),
+      url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600"><g stroke="%232fc46c" stroke-opacity="0.55" stroke-width="1"><path d="M0,580 C200,560 400,520 600,560 C800,600 1000,540 1200,520" fill="none"/></g></svg>');
+      background-size:cover; background-position:center;
+    }
+    .layer.middle{background:
+      radial-gradient(800px 240px at 50% 85%, rgba(240,180,58,.28), transparent 60%),
+      repeating-linear-gradient(90deg, rgba(240,180,58,.08) 0 2px, transparent 2px 8px);
+    }
+    .layer.upper{background:
+      radial-gradient(900px 340px at 50% 25%, rgba(255,255,255,.35), transparent 70%),
+      radial-gradient(120px 40px at 30% 40%, rgba(255,255,255,.35), transparent 70%),
+      radial-gradient(160px 60px at 70% 30%, rgba(255,255,255,.35), transparent 70%);
+      animation: twinkle 4s ease-in-out infinite alternate;
+    }
+    @keyframes twinkle{from{opacity:.5; filter:hue-rotate(0deg)} to{opacity:.9; filter:hue-rotate(10deg)}}
+
+    .firetrial .screen{box-shadow:inset 0 0 0 3px rgba(241, 90, 36, .4), inset 0 0 60px rgba(241,90,36,.25)}
+    .firetrial .hud .hp svg .stamina{filter:drop-shadow(0 0 10px rgba(240,180,58,.7))}
+    .smoke{position:absolute; inset:0; pointer-events:none; opacity:0; transition:.4s ease; background:radial-gradient(600px 260px at 50% 60%, rgba(150,150,150,.18), transparent 60%), url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600"><g fill="%23888888" fill-opacity="0.05"><circle cx="200" cy="480" r="120"/><circle cx="540" cy="520" r="160"/><circle cx="940" cy="500" r="140"/></g></svg>'); background-size:cover}
+    .smoke.visible{opacity:1}
+
+    .controls{position:absolute; right:14px; top:14px; display:flex; flex-direction:column; gap:8px; pointer-events:auto}
+    .controls .panel{background:rgba(15,20,25,.85); border:1px solid rgba(255,255,255,.1); border-radius:12px; padding:10px; width:260px}
+    .controls label{font-size:12px; color:var(--muted); display:flex; justify-content:space-between; align-items:center; gap:8px}
+    .controls input[type="range"]{width:120px}
+    .btn{display:inline-flex; align-items:center; gap:8px; padding:8px 10px; border-radius:10px; border:1px solid rgba(255,255,255,.12); background:rgba(255,255,255,.06); font-size:12px; cursor:pointer}
+
+    .skill-wrap{display:grid; gap:16px}
+    @media (min-width:1000px){ .skill-wrap{grid-template-columns:1.2fr .8fr} }
+    .skill-card{aspect-ratio:16/10; background:linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,.01)); border:1px solid rgba(255,255,255,.06); border-radius:var(--radius); position:relative; overflow:hidden}
+    svg#skill-tree{width:100%; height:100%}
+    .skill-info{background:var(--panel); border:1px solid rgba(255,255,255,.06); border-radius:var(--radius); padding:12px}
+    .skill-info h3{margin:0 0 10px}
+    .skill-node{cursor:pointer; transition:filter .2s ease}
+    .skill-node.locked{filter:grayscale(1) brightness(.7)}
+    .skill-node.unlocked{filter:drop-shadow(0 0 12px rgba(255,216,107,.35))}
+
+    .animus{display:grid; gap:16px}
+    @media (min-width:900px){ .animus{grid-template-columns:1fr 1fr} }
+    .ring{aspect-ratio:1/1; position:relative; background:radial-gradient(60% 60% at 50% 50%, rgba(126,192,244,.1), transparent 70%); border-radius:50%; border:1px solid rgba(255,255,255,.06)}
+    .ring .center{position:absolute; inset:15%; background:rgba(10,14,18,.75); border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:32px; color:var(--accent); border:1px solid rgba(255,255,255,.06)}
+    .ring svg{position:absolute; inset:6%;}
+    .glitch .ring{filter:contrast(1.2) saturate(1.2) hue-rotate(10deg)}
+    .glitch .ring .center{animation:scan 1.2s linear infinite}
+    @keyframes scan{0%{box-shadow:0 0 0 rgba(126,192,244,.0)} 50%{box-shadow:0 0 20px rgba(126,192,244,.35)} 100%{box-shadow:0 0 0 rgba(126,192,244,.0)}}
+
+    .inv-grid{display:grid; gap:12px}
+    @media (min-width:800px){ .inv-grid{grid-template-columns:repeat(3, 1fr)} }
+    .inv{background:var(--panel-2); border:1px solid rgba(255,255,255,.06); border-radius:14px; padding:12px}
+    .tag{display:inline-block; font-size:11px; padding:3px 8px; border:1px solid rgba(255,255,255,.12); border-radius:999px; color:var(--muted)}
+
+    .swatches{display:flex; gap:10px; flex-wrap:wrap}
+    .swatch{width:70px; height:70px; border-radius:12px; border:1px solid rgba(255,255,255,.08)}
+
+    .story{display:grid; gap:12px}
+    @media (min-width:900px){ .story{grid-template-columns:repeat(4, 1fr)} }
+    .frame{background:linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,.01)); border:1px solid rgba(255,255,255,.06); border-radius:14px; padding:10px}
+    .shot{height:120px; border-radius:10px; background:
+      radial-gradient(300px 120px at 60% 30%, rgba(126,192,244,.15), transparent 70%),
+      linear-gradient(180deg, rgba(0,0,0,.25), rgba(0,0,0,.55));
+      border:1px solid rgba(255,255,255,.06);
+    }
+
+    @media print{ .controls{display:none} body{background:#fff; color:#000} .card, .screen, .skill-card, .frame{box-shadow:none} }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div class="title">
+        <div class="logo" aria-hidden="true"></div>
+        <div>
+          <h1>Assassin’s Creed: <em>Turul árnyai</em> — UI/HUD koncepció</h1>
+          <div class="muted">Interaktív HTML prototípus – HUD, Turul‑Vision, Világfa skillfa, Animus UI, menük, hangulatlap.</div>
+        </div>
+      </div>
+      <nav aria-label="Szakaszok">
+        <a href="#hud">HUD demó</a>
+        <a href="#skill">Világfa skillfa</a>
+        <a href="#animus">Animus UI</a>
+        <a href="#inventory">Menük & Inventory</a>
+        <a href="#mood">Hangulatlap</a>
+        <a href="#storyboard">UX storyboard</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section id="hud" class="card" aria-labelledby="hud-h2">
+      <h2 id="hud-h2">HUD képernyő – interaktív</h2>
+      <div class="body">
+        <div class="screen" id="screen">
+          <div class="hud">
+            <div class="compass" aria-label="Kompassz">É <span class="muted">|</span> <b>K</b> <span class="muted">|</span> D <span class="muted">|</span> Ny</div>
+
+            <div class="hp" aria-label="Életerő és Stamina">
+              <svg viewBox="0 0 220 130">
+                <path d="M20 110 A90 90 0 0 1 200 110" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="14" />
+                <path d="M40 110 A70 70 0 0 1 180 110" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="12" />
+                <path id="lifeArc" class="life" d="M20 110 A90 90 0 0 1 200 110" fill="none" stroke="var(--green)" stroke-width="14" stroke-linecap="round" stroke-dasharray="283" stroke-dashoffset="0" />
+                <path id="staminaArc" class="stamina" d="M40 110 A70 70 0 0 1 180 110" fill="none" stroke="var(--stamina)" stroke-width="12" stroke-linecap="round" stroke-dasharray="220" stroke-dashoffset="0" />
+              </svg>
+              <div class="label">Élet / Stamina</div>
+            </div>
+
+            <div class="abilities">
+              <div class="ability"><span class="dot" style="background:var(--gold)"></span> Turul‑Vision</div>
+              <div class="ability"><span class="dot" style="background:var(--stamina)"></span> Tűzpróba</div>
+              <div class="ability"><span class="dot" style="background:#9aa3ad"></span> Füstgolyó</div>
+            </div>
+
+            <div class="weapons">
+              <div class="chip"><div class="dot"></div> Szablya</div>
+              <div class="chip"><div class="dot"></div> Rejtett penge</div>
+              <div class="chip"><div class="dot"></div> Íj</div>
+            </div>
+
+            <div class="marker">Cél: Pilisi szentély</div>
+          </div>
+
+          <div class="turul-overlay" id="turulOverlay" aria-hidden="true">
+            <div class="layer lower" id="layerLower"></div>
+            <div class="layer middle" id="layerMiddle"></div>
+            <div class="layer upper" id="layerUpper"></div>
+          </div>
+
+          <div class="smoke" id="smoke" aria-hidden="true"></div>
+
+          <div class="controls">
+            <div class="panel">
+              <label>Életerő <input id="life" type="range" min="0" max="100" value="85"></label>
+              <label>Stamina <input id="stamina" type="range" min="0" max="100" value="70"></label>
+              <div style="height:8px"></div>
+              <label><span>Turul‑Vision</span> <input id="vision" type="checkbox"></label>
+              <div style="display:flex; gap:8px; margin-top:8px">
+                <label><span>Alsó</span> <input id="lower" type="checkbox" checked></label>
+                <label><span>Középső</span> <input id="middle" type="checkbox" checked></label>
+                <label><span>Felső</span> <input id="upper" type="checkbox" checked></label>
+              </div>
+              <div style="height:10px"></div>
+              <button class="btn" id="btnFire">Tűzpróba (6s)</button>
+              <button class="btn" id="btnSmoke">Füstgolyó</button>
+            </div>
+          </div>
+        </div>
+        <p class="muted" style="margin-top:10px">Tipp: állítsd a csúszkákat, kapcsold be a Turul‑Visiont, próbáld ki a Tűzpróbát és a Füstöt.</p>
+      </div>
+    </section>
+
+    <section id="skill" class="card" aria-labelledby="skill-h2">
+      <h2 id="skill-h2">Világfa skillfa – interaktív</h2>
+      <div class="body skill-wrap">
+        <div class="skill-card">
+          <svg id="skill-tree" viewBox="0 0 1000 600" aria-label="Világfa skillfa">
+            <g stroke="rgba(255,255,255,.15)" stroke-width="6" fill="none">
+              <path d="M500,580 C500,520 500,480 500,420"/>
+              <path d="M500,420 C 480,360 420,320 360,300"/>
+              <path d="M500,420 C 520,360 580,320 640,300"/>
+              <path d="M360,300 C 300,260 260,220 220,190"/>
+              <path d="M640,300 C 700,260 740,220 780,190"/>
+            </g>
+            <g stroke="rgba(255,255,255,.12)" stroke-width="5" fill="none">
+              <path d="M500,580 C460,600 420,600 380,590"/>
+              <path d="M500,580 C540,600 580,600 620,590"/>
+            </g>
+            
+            <g id="lower-branch">
+              <circle class="skill-node locked" data-skill="Farkas-türelem" cx="430" cy="520" r="16" fill="var(--green)" />
+              <circle class="skill-node locked" data-skill="Szarvasbőr" cx="470" cy="490" r="16" fill="var(--green)" />
+              <circle class="skill-node locked" data-skill="Parázs-roham" cx="530" cy="490" r="16" fill="var(--stamina)" />
+              <circle class="skill-node locked" data-skill="Vasgyökér" cx="570" cy="520" r="16" fill="var(--green)" />
+            </g>
+
+            <g id="middle-branch">
+              <circle class="skill-node locked" data-skill="Lágy-lépés" cx="330" cy="330" r="14" fill="var(--gold)" />
+              <circle class="skill-node locked" data-skill="Rovás-kulcs II" cx="380" cy="310" r="14" fill="var(--gold)" />
+              <circle class="skill-node locked" data-skill="Szirt-tánc" cx="620" cy="310" r="14" fill="var(--gold)" />
+              <circle class="skill-node locked" data-skill="Árny-kéz" cx="670" cy="330" r="14" fill="var(--gold)" />
+            </g>
+
+            <g id="upper-branch">
+              <circle class="skill-node locked" data-skill="Idő-pára" cx="220" cy="190" r="13" fill="#e8f0ff" />
+              <circle class="skill-node locked" data-skill="Emberemlékezet" cx="320" cy="210" r="13" fill="#e8f0ff" />
+              <circle class="skill-node locked" data-skill="Szent-hang" cx="780" cy="190" r="13" fill="#e8f0ff" />
+              <circle class="skill-node locked" data-skill="Korona-szikra" cx="680" cy="210" r="13" fill="#e8f0ff" />
+              <circle class="skill-node locked" data-skill="Őrző-ítélet" cx="500" cy="160" r="16" fill="#ffffff" />
+            </g>
+          </svg>
+        </div>
+        <div class="skill-info" id="skillInfo">
+          <h3>Válassz egy képességet</h3>
+          <p class="muted">Kattints a csomópontokra az SVG skillfán. Feloldott állapotban arany fény csillan át az ágakon.</p>
+          <ul id="skillList" class="muted" style="padding-left:18px">
+            <li>Alsó világ (Harc): Farkas‑türelem, Szarvasbőr, Parázs‑roham, Vasgyökér</li>
+            <li>Középső világ (Lopakodás): Lágy‑lépés, Rovás‑kulcs II, Szirt‑tánc, Árny‑kéz</li>
+            <li>Felső világ (Szellem): Idő‑pára, Emberemlékezet, Szent‑hang, Korona‑szikra, Őrző‑ítélet</li>
+          </ul>
+          <div style="display:flex; gap:8px; margin-top:10px">
+            <button class="btn" id="unlockAll">Mind felold</button>
+            <button class="btn" id="lockAll">Visszaállítás</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="animus" class="card" aria-labelledby="animus-h2">
+      <h2 id="animus-h2">Animus interfész – szinkron & glitch</h2>
+      <div class="body animus">
+        <div class="ring" id="ringWrap">
+          <svg viewBox="0 0 100 100" aria-hidden="true">
+            <defs>
+              <linearGradient id="gradA" x1="0" x2="1" y1="0" y2="1">
+                <stop offset="0%" stop-color="#7ec0f4"/>
+                <stop offset="100%" stop-color="#cfe9ff"/>
+              </linearGradient>
+            </defs>
+            <circle cx="50" cy="50" r="45" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="4" />
+            <circle id="syncArc" cx="50" cy="50" r="45" fill="none" stroke="url(#gradA)" stroke-width="4" stroke-linecap="round" transform="rotate(-90 50 50)" stroke-dasharray="282.6" stroke-dashoffset="0" />
+          </svg>
+          <div class="center" id="syncText">82%</div>
+        </div>
+        <div class="card" style="background:linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,.01)); border:1px solid rgba(255,255,255,.06);">
+          <h2 style="font-size:16px; margin:0; padding:12px 14px; border-bottom:1px solid rgba(255,255,255,.06)">Vezérlés</h2>
+          <div class="body">
+            <label class="muted" style="display:flex; justify-content:space-between; align-items:center; gap:8px">Szinkron százalék <input id="syncRange" type="range" min="0" max="100" value="82" style="width:160px"></label>
+            <div style="height:10px"></div>
+            <button class="btn" id="btnGlitch">Glitch effekt</button>
+            <p class="muted" style="margin-top:8px">Glitch közben a kör animált „scan” hatást kap, a színek kissé eltolódnak.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="inventory" class="card" aria-labelledby="inv-h2">
+      <h2 id="inv-h2">Menük & Inventory – mintaképernyők</h2>
+      <div class="body inv-grid">
+        <div class="inv">
+          <div class="tag">Felszerelés</div>
+          <h3>Szablya – Turul változat</h3>
+          <p class="muted">Ívelt penge, díszrovás a markolaton. +10% kritikus ablak Tűzpróba alatt.</p>
+        </div>
+        <div class="inv">
+          <div class="tag">Kiegészítő</div>
+          <h3>Rovás‑kulcs II</h3>
+          <p class="muted">Bonyolult zárak és barlangi mechanizmusok feloldása.</p>
+        </div>
+        <div class="inv">
+          <div class="tag">Képesség</div>
+          <h3>Árny‑kéz</h3>
+          <p class="muted">Kétszemélyes gyors kivégzés lopakodásból.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="mood" class="card" aria-labelledby="mood-h2">
+      <h2 id="mood-h2">Hangulatlap – színek & textúrák</h2>
+      <div class="body">
+        <div class="swatches">
+          <div class="swatch" title="Borostyán / Arany" style="background:linear-gradient(135deg, var(--amber), var(--gold))"></div>
+          <div class="swatch" title="Élet zöld" style="background:var(--green)"></div>
+          <div class="swatch" title="Animus kék" style="background:var(--accent)"></div>
+          <div class="swatch" title="Templomos vörös" style="background:var(--templar)"></div>
+          <div class="swatch" title="HUD panel" style="background:var(--panel)"></div>
+          <div class="swatch" title="Éjszakai égbolt" style="background:#0b0e10"></div>
+        </div>
+        <p class="muted" style="margin-top:10px">A HUD és overlay motívumok rovás‑ és világfa‑esztétikát kevernek a modern AC‑interfésszel.</p>
+      </div>
+    </section>
+
+    <section id="storyboard" class="card" aria-labelledby="story-h2">
+      <h2 id="story-h2">UX storyboard – képkocka‑leírások</h2>
+      <div class="body story">
+        <div class="frame">
+          <div class="shot"></div>
+          <div class="muted" style="margin-top:8px">Memória kezdés: panoráma → kamera zoom → HUD fade‑in.</div>
+        </div>
+        <div class="frame">
+          <div class="shot" style="background-image:radial-gradient(260px 110px at 60% 30%, rgba(240,180,58,.2), transparent 70%), linear-gradient(180deg, rgba(0,0,0,.25), rgba(0,0,0,.55))"></div>
+          <div class="muted" style="margin-top:8px">Turul‑Vision: alsó/középső/felső réteg ráfutó overlay.</div>
+        </div>
+        <div class="frame">
+          <div class="shot" style="background-image:radial-gradient(260px 110px at 60% 30%, rgba(241,90,36,.25), transparent 70%), linear-gradient(180deg, rgba(0,0,0,.25), rgba(0,0,0,.55))"></div>
+          <div class="muted" style="margin-top:8px">Tűzpróba: parázs‑perem, buff ikon pulzál.</div>
+        </div>
+        <div class="frame">
+          <div class="shot" style="background-image:radial-gradient(260px 110px at 60% 30%, rgba(136,136,136,.25), transparent 70%), linear-gradient(180deg, rgba(0,0,0,.25), rgba(0,0,0,.55))"></div>
+          <div class="muted" style="margin-top:8px">Füstgolyó: köd‑layer, mozgás lassítás.</div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    const lifeRange = document.getElementById('life');
+    const staminaRange = document.getElementById('stamina');
+    const lifeArc = document.getElementById('lifeArc');
+    const staminaArc = document.getElementById('staminaArc');
+    const VISION = document.getElementById('vision');
+    const screenEl = document.getElementById('screen');
+    const overlay = document.getElementById('turulOverlay');
+    const smoke = document.getElementById('smoke');
+    const layerLower = document.getElementById('layerLower');
+    const layerMiddle = document.getElementById('layerMiddle');
+    const layerUpper = document.getElementById('layerUpper');
+    const lowerCb = document.getElementById('lower');
+    const middleCb = document.getElementById('middle');
+    const upperCb = document.getElementById('upper');
+
+    const LIFE_PERIM = 283;
+    const STAM_PERIM = 220;
+
+    function setArc(arc, perim, pct){
+      const off = perim * (1 - pct/100);
+      arc.setAttribute('stroke-dashoffset', off.toFixed(1));
+    }
+    function updateBars(){
+      setArc(lifeArc, LIFE_PERIM, +lifeRange.value);
+      setArc(staminaArc, STAM_PERIM, +staminaRange.value);
+      if(+lifeRange.value < 35){
+        dropLeaf();
+      }
+    }
+
+    function dropLeaf(){
+      const leaf = document.createElement('div');
+      leaf.style.position='absolute';
+      leaf.style.left = (10 + Math.random()*180) + 'px';
+      leaf.style.bottom = '120px';
+      leaf.style.width='10px';
+      leaf.style.height='6px';
+      leaf.style.borderRadius='50%';
+      leaf.style.background='linear-gradient(90deg, #3bcf7f, #1b854c)';
+      leaf.style.filter='drop-shadow(0 0 6px rgba(59,207,127,.4))';
+      leaf.style.opacity='.9';
+      leaf.style.pointerEvents='none';
+      leaf.style.transform='rotate(' + (Math.random()*40-20) + 'deg)';
+      screenEl.appendChild(leaf);
+      const dur = 1200 + Math.random()*1200;
+      leaf.animate([
+        { transform: leaf.style.transform + ' translateY(0) translateX(0)', opacity:.9 },
+        { transform: 'rotate('+(Math.random()*80-40)+'deg) translateY(120px) translateX(' + (Math.random()*40-20) + 'px)', opacity:0.2 }
+      ], { duration: dur, easing:'ease-in'}).onfinish = ()=>leaf.remove();
+    }
+
+    [lifeRange, staminaRange].forEach(el=>el.addEventListener('input', updateBars));
+    updateBars();
+
+    VISION.addEventListener('change', ()=>{
+      document.body.classList.toggle('vision', VISION.checked);
+      overlay.style.opacity = VISION.checked ? '1' : '0';
+    });
+    function setLayerVisibility(){
+      layerLower.style.display = lowerCb.checked ? 'block':'none';
+      layerMiddle.style.display = middleCb.checked ? 'block':'none';
+      layerUpper.style.display = upperCb.checked ? 'block':'none';
+    }
+    [lowerCb,middleCb,upperCb].forEach(cb=>cb.addEventListener('change', setLayerVisibility));
+    setLayerVisibility();
+
+    document.getElementById('btnFire').addEventListener('click', ()=>{
+      document.body.classList.add('firetrial');
+      setTimeout(()=>document.body.classList.remove('firetrial'), 6000);
+    });
+
+    document.getElementById('btnSmoke').addEventListener('click', ()=>{
+      smoke.classList.toggle('visible');
+      setTimeout(()=>smoke.classList.remove('visible'), 3000);
+    });
+
+    const skillInfo = document.getElementById('skillInfo');
+    const skillList = document.getElementById('skillList');
+    const nodes = Array.from(document.querySelectorAll('.skill-node'));
+
+    function setUnlocked(node, on){
+      node.classList.toggle('locked', !on);
+      node.classList.toggle('unlocked', !!on);
+      node.setAttribute('stroke', on ? 'rgba(255,216,107,.85)':'rgba(255,255,255,.12)');
+      node.setAttribute('stroke-width', on ? '4':'0');
+    }
+
+    nodes.forEach(n=>{
+      n.addEventListener('click', ()=>{
+        const wasLocked = n.classList.contains('locked');
+        setUnlocked(n, wasLocked);
+        skillInfo.querySelector('h3').textContent = wasLocked ? `Feloldva: ${n.dataset.skill}` : 'Zárolva';
+        const p = document.createElement('p');
+        p.className='muted';
+        p.textContent = wasLocked ? `Aktív bónusz: ${describeSkill(n.dataset.skill)}` : `Kikapcsolva: ${n.dataset.skill}`;
+        skillInfo.appendChild(p);
+      });
+    });
+
+    function describeSkill(name){
+      const map={
+        'Farkas-türelem':'nagyobb parry ablak; counter sebzés +10%',
+        'Szarvasbőr':'alapsebzés -5% hozzád, mozgás zaj -10%',
+        'Parázs-roham':'Tűzpróba +1s időtartam',
+        'Vasgyökér':'fellökés/knockdown ellenállás',
+        'Lágy-lépés':'lopakodási zaj -20%',
+        'Rovás-kulcs II':'bonyolult zárak feloldása',
+        'Szirt-tánc':'mászás stamina költség -15%',
+        'Árny-kéz':'két célpontos gyors kivégzés',
+        'Idő-pára':'kivégzés után rövid bullet-time',
+        'Emberemlékezet':'nyomok időtartama ×2',
+        'Szent-hang':'tárgyalási opciók megnyílnak',
+        'Korona-szikra':'látomásban jövő-villanás, gyenge pont',
+        'Őrző-ítélet':'boss fázis előrejelzés (UI tipp)'
+      };
+      return map[name]||'—';
+    }
+
+    document.getElementById('unlockAll').addEventListener('click', ()=>{
+      nodes.forEach(n=>setUnlocked(n, true));
+      const p = document.createElement('p'); p.className='muted'; p.textContent='Összes képesség aktiválva.'; skillInfo.appendChild(p);
+    });
+    document.getElementById('lockAll').addEventListener('click', ()=>{
+      nodes.forEach(n=>setUnlocked(n, false));
+      const p = document.createElement('p'); p.className='muted'; p.textContent='Visszaállítva: minden képesség zárolva.'; skillInfo.appendChild(p);
+    });
+
+    const syncArc = document.getElementById('syncArc');
+    const syncText = document.getElementById('syncText');
+    const syncRange = document.getElementById('syncRange');
+    const ringWrap = document.getElementById('ringWrap');
+    const PERIM = 2*Math.PI*45;
+    function setSync(pct){
+      const off = PERIM * (1 - pct/100);
+      syncArc.setAttribute('stroke-dashoffset', off.toFixed(1));
+      syncText.textContent = pct + '%';
+    }
+    setSync(+syncRange.value);
+    syncRange.addEventListener('input', e=> setSync(+e.target.value));
+
+    document.getElementById('btnGlitch').addEventListener('click', ()=>{
+      document.body.classList.add('glitch');
+      setTimeout(()=>document.body.classList.remove('glitch'), 2000);
+    });
+  </script>
+</body>
+</html>
